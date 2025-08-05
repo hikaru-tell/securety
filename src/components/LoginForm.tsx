@@ -57,7 +57,7 @@ export function LoginForm({ vulnerableMode, onSuccess, onSqlInjectionDetected }:
       // ログイン試行後にフォームをクリア
       setUsername("");
       setPassword("");
-    } catch (error) {
+    } catch {
       setMessage("エラーが発生しました");
       setIsSuccess(false);
       

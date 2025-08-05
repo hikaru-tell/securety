@@ -2,9 +2,10 @@
 
 "use client";
 
-import { Shield, ShieldOff } from "lucide-react";
+import { Shield, ShieldOff, Info } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { SqlInjectionDialog } from "@/components/SqlInjectionDialog";
 
 interface ModeToggleProps {
   vulnerableMode: boolean;
@@ -41,7 +42,15 @@ export function ModeToggle({ vulnerableMode, onToggle }: ModeToggleProps) {
         <div className="mt-4 text-xs space-y-2">
           {vulnerableMode ? (
             <div className="text-red-400">
-              <p className="font-bold">⚠️ 警告: 脆弱モード</p>
+              <div className="flex items-center justify-between">
+                <p className="font-bold">⚠️ 警告: 脆弱モード</p>
+                <SqlInjectionDialog>
+                  <Button variant="outline" size="sm" className="h-6 px-2 text-xs">
+                    <Info className="h-3 w-3 mr-1" />
+                    詳細
+                  </Button>
+                </SqlInjectionDialog>
+              </div>
               <ul className="list-disc list-inside ml-2">
                 <li>SQLインジェクション攻撃が可能</li>
                 <li>入力値の検証なし</li>
@@ -50,7 +59,15 @@ export function ModeToggle({ vulnerableMode, onToggle }: ModeToggleProps) {
             </div>
           ) : (
             <div className="text-blue-700">
-              <p className="font-bold">✓ 安全モード</p>
+              <div className="flex items-center justify-between">
+                <p className="font-bold">✓ 安全モード</p>
+                <SqlInjectionDialog>
+                  <Button variant="outline" size="sm" className="h-6 px-2 text-xs">
+                    <Info className="h-3 w-3 mr-1" />
+                    詳細
+                  </Button>
+                </SqlInjectionDialog>
+              </div>
               <ul className="list-disc list-inside ml-2">
                 <li>入力値のサニタイズ実行</li>
                 <li>プリペアドステートメント使用</li>

@@ -57,7 +57,7 @@ export function AttackConsole({ onBruteForceSuccess }: AttackConsoleProps) {
       }
       
       setAttackLog([...logs]);
-    } catch (error) {
+    } catch {
       logs.push("[!] エラーが発生しました");
       setAttackLog([...logs]);
       setAttackResult("攻撃中にエラーが発生しました");

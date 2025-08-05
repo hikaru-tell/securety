@@ -3,9 +3,10 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { MessageCircle, X } from "lucide-react";
+import { X } from "lucide-react";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
+import { SqlInjectionDialog } from "@/components/SqlInjectionDialog";
 
 interface ChatBotProps {
   vulnerableMode: boolean;
@@ -26,8 +27,9 @@ export function ChatBot({ vulnerableMode, onModeToggle }: ChatBotProps) {
   const [messages, setMessages] = useState<Message[]>([]);
   const [currentStep, setCurrentStep] = useState(0);
   const [hasTriedNormalLogin, setHasTriedNormalLogin] = useState(false);
-  const [hasTriedAttack, setHasTriedAttack] = useState(false);
+  const [, setHasTriedAttack] = useState(false);
   const [clickedButtons, setClickedButtons] = useState<Set<string>>(new Set());
+  const [showSqlDialog, setShowSqlDialog] = useState(false);
   const messagesEndRef = useRef<HTMLDivElement>(null);
 
   const botMessages = [
@@ -63,62 +65,6 @@ export function ChatBot({ vulnerableMode, onModeToggle }: ChatBotProps) {
     },
   ];
 
-  useEffect(() => {
-    // 初回起動時に自動でチャットボットを開く
-    const timer = setTimeout(() => {
-      setIsOpen(true);
-      startTutorial();
-    }, 500);
-
-    return () => clearTimeout(timer);
-  }, []);
-
-  useEffect(() => {
-    // 通常ログイン成功の検知（安全モードで成功した場合）
-    if (!vulnerableMode && !hasTriedNormalLogin) {
-      // この部分は親コンポーネントから状態を受け取る必要がある
-      // 今回は簡略化してボタンで進行させる
-    }
-  }, [vulnerableMode, hasTriedNormalLogin]);
-
-  // 脆弱モードが外部から切り替えられた場合の検知
-  useEffect(() => {
-    if (vulnerableMode && hasTriedNormalLogin && currentStep === 1 && !clickedButtons.has('vulnerable-mode')) {
-      // 外部から脆弱モードに切り替えられた場合（チャット内ボタン経由でない場合のみ）
-      setCurrentStep(2);
-      
-      // 脆弱モードメッセージを順次表示
-      vulnerableModeMessages.forEach((message, index) => {
-        setTimeout(() => {
-          setMessages(prev => [...prev, {
-            id: Date.now() + index + 400,
-            text: message.text,
-            isBot: true,
-          }]);
-        }, message.delay * (index + 1));
-      });
-      
-      // 最後のメッセージの後に攻撃成功ボタンを表示
-      setTimeout(() => {
-        setMessages(prev => [...prev, {
-          id: Date.now() + 500,
-          text: "🤖 SQLインジェクション攻撃が成功したら俺に報告しろ",
-          isBot: true,
-          action: handleAttackSuccess,
-          actionText: "🔥 システム突破成功！",
-          buttonId: "attack-success",
-        }]);
-      }, 4000); // vulnerableModeMessages完了後
-    }
-  }, [vulnerableMode, hasTriedNormalLogin, currentStep, clickedButtons]);
-
-  // 新しいメッセージが追加されたときに自動スクロール
-  useEffect(() => {
-    if (messagesEndRef.current) {
-      messagesEndRef.current.scrollIntoView({ behavior: 'smooth' });
-    }
-  }, [messages]);
-
   const startTutorial = () => {
     botMessages.forEach((message, index) => {
       setTimeout(() => {
@@ -145,6 +91,94 @@ export function ChatBot({ vulnerableMode, onModeToggle }: ChatBotProps) {
     });
   };
 
+  useEffect(() => {
+    // 初回起動時に自動でチャットボットを開く
+    const timer = setTimeout(() => {
+      setIsOpen(true);
+      startTutorial();
+    }, 500);
+
+    return () => clearTimeout(timer);
+  }, []);
+
+  useEffect(() => {
+    // 通常ログイン成功の検知（安全モードで成功した場合）
+    if (!vulnerableMode && !hasTriedNormalLogin) {
+      // この部分は親コンポーネントから状態を受け取る必要がある
+      // 今回は簡略化してボタンで進行させる
+    }
+  }, [vulnerableMode, hasTriedNormalLogin]);
+
+  const handleAttackSuccess = () => {
+    if (clickedButtons.has('attack-success')) return;
+    setClickedButtons(prev => new Set(prev).add('attack-success'));
+    
+    setHasTriedAttack(true);
+    
+    attackSuccessMessages.forEach((message, index) => {
+      setTimeout(() => {
+        setMessages(prev => [...prev, {
+          id: Date.now() + index + 500,
+          text: message.text,
+          isBot: true,
+        }]);
+      }, message.delay * (index + 1));
+    });
+    
+    setTimeout(() => {
+      setMessages(prev => [...prev, {
+        id: Date.now() + 600,
+        text: "🤖 ハッキング・トレーニング完了だ、パートナー！お前もなかなかやるじゃないか 🎯",
+        isBot: true,
+      }]);
+    }, 5000);
+  };
+
+  // 脆弱モードが外部から切り替えられた場合の検知
+  useEffect(() => {
+    if (vulnerableMode && hasTriedNormalLogin && currentStep === 1 && !clickedButtons.has('vulnerable-mode')) {
+      // 外部から脆弱モードに切り替えられた場合（チャット内ボタン経由でない場合のみ）
+      setCurrentStep(2);
+      
+      // 脆弱モードメッセージを順次表示
+      vulnerableModeMessages.forEach((message, index) => {
+        setTimeout(() => {
+          setMessages(prev => [...prev, {
+            id: Date.now() + index + 400,
+            text: message.text,
+            isBot: true,
+          }]);
+          
+          // SQLインジェクションメッセージが表示されたらダイアログを開く
+          if (message.text.includes("SQLインジェクション攻撃")) {
+            setTimeout(() => {
+              setShowSqlDialog(true);
+            }, 500);
+          }
+        }, message.delay * (index + 1));
+      });
+      
+      // 最後のメッセージの後に攻撃成功ボタンを表示
+      setTimeout(() => {
+        setMessages(prev => [...prev, {
+          id: Date.now() + 500,
+          text: "🤖 SQLインジェクション攻撃が成功したら俺に報告しろ",
+          isBot: true,
+          action: handleAttackSuccess,
+          actionText: "🔥 システム突破成功！",
+          buttonId: "attack-success",
+        }]);
+      }, 4000); // vulnerableModeMessages完了後
+    }
+  }, [vulnerableMode, hasTriedNormalLogin, currentStep, clickedButtons, vulnerableModeMessages, handleAttackSuccess]);
+
+  // 新しいメッセージが追加されたときに自動スクロール
+  useEffect(() => {
+    if (messagesEndRef.current) {
+      messagesEndRef.current.scrollIntoView({ behavior: 'smooth' });
+    }
+  }, [messages]);
+
   const handleNormalLoginComplete = () => {
     if (clickedButtons.has('normal-login')) return;
     setClickedButtons(prev => new Set(prev).add('normal-login'));
@@ -160,6 +194,13 @@ export function ChatBot({ vulnerableMode, onModeToggle }: ChatBotProps) {
           text: message.text,
           isBot: true,
         }]);
+        
+        // SQLインジェクションメッセージが表示されたらダイアログを開く
+        if (message.text.includes("SQLインジェクション攻撃")) {
+          setTimeout(() => {
+            setShowSqlDialog(true);
+          }, 500);
+        }
         
         if (index === 0) {
           // 最初のメッセージの後にモード切り替えボタンを追加
@@ -198,31 +239,6 @@ export function ChatBot({ vulnerableMode, onModeToggle }: ChatBotProps) {
     }, 1000);
   };
 
-  const handleAttackSuccess = () => {
-    if (clickedButtons.has('attack-success')) return;
-    setClickedButtons(prev => new Set(prev).add('attack-success'));
-    
-    setHasTriedAttack(true);
-    
-    attackSuccessMessages.forEach((message, index) => {
-      setTimeout(() => {
-        setMessages(prev => [...prev, {
-          id: Date.now() + index + 500,
-          text: message.text,
-          isBot: true,
-        }]);
-      }, message.delay * (index + 1));
-    });
-    
-    setTimeout(() => {
-      setMessages(prev => [...prev, {
-        id: Date.now() + 600,
-        text: "🤖 ハッキング・トレーニング完了だ、パートナー！お前もなかなかやるじゃないか 🎯",
-        isBot: true,
-      }]);
-    }, 5000);
-  };
-
   if (!isOpen) {
     return (
       <div className="fixed bottom-4 right-4 z-50">
@@ -237,8 +253,13 @@ export function ChatBot({ vulnerableMode, onModeToggle }: ChatBotProps) {
   }
 
   return (
-    <div className="fixed bottom-4 right-4 z-50 w-80">
-      <Card className="bg-black shadow-xl border border-green-500">
+    <>
+      <SqlInjectionDialog 
+        open={showSqlDialog}
+        onOpenChange={setShowSqlDialog}
+      />
+      <div className="fixed bottom-4 right-4 z-50 w-80">
+        <Card className="bg-black shadow-xl border border-green-500">
         <div className="flex items-center justify-between p-4 bg-gray-900 text-green-400 rounded-t-lg border-b border-green-500">
           <div className="flex items-center gap-2">
             <span className="text-lg">🤖</span>
@@ -294,5 +315,6 @@ export function ChatBot({ vulnerableMode, onModeToggle }: ChatBotProps) {
         </CardContent>
       </Card>
     </div>
+    </>
   );
 }
